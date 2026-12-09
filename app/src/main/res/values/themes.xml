@@ -1,0 +1,15 @@
+<resources>
+    <style name="Theme.TravelWise" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="TravelDatePickerDialog" parent="@android:style/ThemeOverlay.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:datePickerStyle">@style/TravelDatePicker</item>
+    </style>
+    <style name="TravelDatePicker" parent="@android:style/Widget.Material.DatePicker">
+        <item name="android:datePickerMode">calendar</item>
+        <item name="android:headerBackground">@color/accent</item>
+    </style>
+</resources>

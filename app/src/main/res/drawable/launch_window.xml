@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/surface"/>
+    <item android:drawable="@drawable/loading_icon" android:gravity="center"
+          android:width="96dp" android:height="95dp"/>
+</layer-list>

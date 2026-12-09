@@ -1,0 +1,37 @@
+<resources>
+    <string name="retry_trip">Retry loading trip</string>
+    <string name="no_browser">No browser is available to open this link.</string>
+    <string name="app_name">TravelWise</string>
+    <string name="welcome_title">Go somewhere\nnew.</string>
+    <string name="welcome_body">Find a trip that fits the time you have and the things you love.</string>
+    <string name="companions_title">Make it your\nkind of trip.</string>
+    <string name="companions_body">Plan around the weather, your pace, and the people coming with you.</string>
+    <string name="plan_title">Plan it. Then go.</string>
+    <string name="plan_body">Keep bookings, plans, and spending in one place.</string>
+    <string name="hikers_description">Four hikers laughing together beneath mountain peaks.</string>
+    <string name="canal_description">A gondola passes a canal-side restaurant in Venice.</string>
+    <string name="lake_description">Rowboats on a turquoise lake surrounded by forest and mountains.</string>
+    <string name="launch_continue">Continue</string>
+    <string name="launch_skip">Skip</string>
+    <string name="launch_back">Back</string>
+    <string name="launch_progress">Page %1$d of %2$d</string>
+    <string name="start">Get started</string>
+    <string name="account">I already have an account</string>
+    <string name="tagline">Travel on your terms.</string>
+    <string name="loading">Loading TravelWise</string>
+    <string name="back_arrow">‹</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_research">Travel</string>
+    <string name="tab_friends">Friends</string>
+    <string name="tab_wallets">Wallets</string>
+    <string name="tab_profile">Profile</string>
+    <string name="more_trip_links">More trip destinations</string>
+    <string name="trip_search_action">Search trips</string>
+    <string name="country_search_hint">Search by countries</string>
+    <string name="country_search_empty">No matching countries</string>
+    <string name="country_chip">%1$s ×</string>
+    <string name="remove_country">Remove %1$s</string>
+    <string name="country_selection_limit">You can select up to %1$d countries. Remove one to choose another.</string>
+    <string name="search_your_interest">Search your interest</string>
+    <string name="back_to_destinations">Back to destinations</string>
+</resources>

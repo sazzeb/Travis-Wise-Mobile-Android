@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.TravelWise.Launch" parent="Theme.TravelWise">
+        <item name="android:windowBackground">@drawable/launch_window</item>
+    </style>
+</resources>

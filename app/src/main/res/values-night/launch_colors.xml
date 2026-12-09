@@ -1,0 +1,10 @@
+<resources>
+    <color name="surface">#100D16</color>
+    <color name="ink">#F6F1FA</color>
+    <color name="muted">@color/text_secondary_dark</color>
+    <color name="secondary">#1B1622</color>
+    <color name="accent">#8000FF</color>
+    <color name="link">@color/text_link_dark</color>
+    <color name="orbit_line">#382841</color>
+    <color name="tint">#31243F</color>
+</resources>

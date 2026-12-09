@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TravelWise.Launch" parent="Theme.TravelWise">
+        <item name="android:windowSplashScreenBackground">@color/surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/loading_window_icon</item>
+    </style>
+</resources>

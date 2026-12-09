@@ -1,0 +1,6 @@
+<resources>
+    <color name="text_secondary_light">#4B4257</color>
+    <color name="text_secondary_dark">#E2D8EF</color>
+    <color name="text_link_light">#5810BC</color>
+    <color name="text_link_dark">#E8D4FF</color>
+</resources>
