@@ -1,6 +1,9 @@
 package com.sazzeb.tavelwisemobile.account
 
 import android.content.Context
+import com.sazzeb.tavelwisemobile.TravelWiseApi
+import kotlinx.coroutines.*
+import org.json.JSONObject
 import android.text.InputType
 import android.util.Patterns
 import android.util.TypedValue
@@ -23,6 +26,50 @@ internal class AccountForm(
 ) : ScrollView(context) {
     val body = context.column()
 
+    private var request: Job? = null
+    private var feedback: TextView? = null
+
+    fun submit(endpoint: String, fields: JSONObject, done: (JSONObject) -> Unit) {
+        if (request?.isActive == true) return
+        val status = feedback ?: notice("").also { feedback = it }
+        status.visibility = View.GONE
+        val loading = PostLoadingDialog(context)
+        loading.show()
+        request = CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val started = android.os.SystemClock.uptimeMillis()
+                val result = try {
+                    withContext(Dispatchers.IO) { TravelWiseApi.auth(context, endpoint, fields) }
+                } finally {
+                    delay((5000L - (android.os.SystemClock.uptimeMillis() - started)).coerceAtLeast(0L))
+                }
+                loading.dismiss()
+                if (isAttachedToWindow) done(result)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: TravelWiseApi.AuthError) { showFeedback(error.message ?: "Request failed") }
+            catch (_: java.io.IOException) { showFeedback("Could not reach Travel Wise. Please try again.") }
+            catch (_: org.json.JSONException) { showFeedback("Unexpected response from Travel Wise.") }
+            finally { loading.dismiss() }
+        }
+    }
+
+    fun showFeedback(message: String) {
+        feedback?.apply { text = message; visibility = View.VISIBLE }
+    }
+
+    fun signedIn(response: JSONObject) {
+        val token = response.getString("access_token")
+        if (token.isBlank() || !response.getString("token_type").equals("bearer", true))
+            throw org.json.JSONException("Missing session")
+        TravelerSession.start(token, response.getLong("expires_in"))
+        finishSignIn()
+    }
+
+    override fun onDetachedFromWindow() {
+        request?.cancel()
+        super.onDetachedFromWindow()
+    }
+
     init {
         isFillViewport = true
         isVerticalScrollBarEnabled = false
@@ -33,18 +80,12 @@ internal class AccountForm(
         buildHeader()
         when (requireNotNull(session.page)) {
             AccountPage.OPTIONS -> signInOptions()
+            AccountPage.HELP -> signInHelp()
             AccountPage.EMAIL -> emailSignIn()
             AccountPage.CODE -> verification()
-            AccountPage.PASSKEY -> passkey()
-            AccountPage.APPLE -> appleSignIn()
-            AccountPage.HELP -> help()
-            AccountPage.FOUND -> accountFound()
             AccountPage.PASSWORD -> passwordSignIn()
             AccountPage.CREATE -> createAccount()
-            AccountPage.FORGOT -> forgotPassword()
-            AccountPage.SENT -> resetSent()
-            AccountPage.NEW_PASSWORD -> newPassword()
-            AccountPage.UPDATED -> passwordUpdated()
+
         }
     }
 
@@ -108,6 +149,7 @@ internal class AccountForm(
             caption.labelFor = id
             setSingleLine(true)
             inputType = type
+            doAfterTextChanged { if (error != null) error = null }
             hint = placeholder
             textSize = 16f
             setTextColor(context.getColor(R.color.ink))
@@ -121,35 +163,18 @@ internal class AccountForm(
     fun emailField(@StringRes hint: Int = R.string.account_email_hint) = field(
         context.getString(R.string.account_email_label), context.getString(hint),
         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS).apply {
-        val default = when (session.page) {
-            AccountPage.EMAIL, AccountPage.CREATE -> ""
-            else -> AccountSession.SAMPLE_EMAIL
-        }
-        setText(session.emailDraft ?: session.email.ifEmpty { default })
+        setText(session.emailDraft ?: session.email)
         doAfterTextChanged { session.emailDraft = it.toString() }
     }
 
     fun acceptEmail(field: EditText): Boolean {
         val address = field.text.toString().trim()
-        if (Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
+        if (address.length <= 254 && address.substringBefore('@').length <= 64 && Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
             session.email = address
             return true
         }
+        field.requestFocus()
         field.error = context.getString(R.string.account_email_error)
-        return false
-    }
-
-    fun acceptPassword(password: EditText, confirmation: EditText): Boolean {
-        val value = password.text.toString()
-        when {
-            value.length < 8 -> password.error = context.getString(R.string.account_password_length_error)
-            value != confirmation.text.toString() ->
-                confirmation.error = context.getString(R.string.account_password_match_error)
-            else -> {
-                session.samplePassword = value
-                return true
-            }
-        }
         return false
     }
 

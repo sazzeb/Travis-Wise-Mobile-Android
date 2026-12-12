@@ -158,6 +158,7 @@ private class OrbitArtwork(context: Context, private val showRings: Boolean) : V
         if (showRings) drawRings(canvas)
         // Ease both ends of the diagonal flip and land face-up before the next screen.
         val turn = (1.0 - cos(flipCycles * Math.PI * 2.0)).toFloat() * 90f
+        if (!showRings) canvas.rotate(flipCycles * 180f)
         canvas.rotate(-45f)
         camera.save()
         camera.rotateY(turn)
@@ -180,14 +181,16 @@ private class OrbitArtwork(context: Context, private val showRings: Boolean) : V
         canvas.drawCircle(0f, 0f, radius * 0.625f, paint)
         paint.style = Paint.Style.FILL
         paint.color = dotColor
+        // The launch clock advances one flip cycle every 1.25 seconds.
+        drawDot(canvas, radius, radius, -117f + flipCycles * 75f)
+        drawDot(canvas, radius * 0.813f, radius, -13f - flipCycles * 112.5f)
+        drawDot(canvas, radius * 0.625f, radius, 68f + flipCycles * 150f)
+    }
+
+    private fun drawDot(canvas: Canvas, orbitRadius: Float, outerRadius: Float, angle: Float) {
         canvas.save()
-        // Two flip cycles make one full orbit. Keep the angle continuous across flips.
-        canvas.rotate(flipCycles * 180f - 38f)
-        canvas.drawCircle(radius, 0f, radius * 0.042f, paint)
-        canvas.rotate(76f)
-        canvas.drawCircle(radius, 0f, radius * 0.042f, paint)
-        canvas.rotate(179f)
-        canvas.drawCircle(radius, 0f, radius * 0.042f, paint)
+        canvas.rotate(angle)
+        canvas.drawCircle(orbitRadius, 0f, outerRadius * 0.042f, paint)
         canvas.restore()
     }
 }

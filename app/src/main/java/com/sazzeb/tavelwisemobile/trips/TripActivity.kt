@@ -2,6 +2,8 @@ package com.sazzeb.tavelwisemobile.trips
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import com.sazzeb.tavelwisemobile.MainActivity
+import com.sazzeb.tavelwisemobile.account.TravelerSession
 import androidx.core.net.toUri
 import android.os.Bundle
 import android.util.Log
@@ -35,6 +37,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class TripActivity : TravelActivity() {
+    private val walletPrefs by lazy { getSharedPreferences("trip_wallet_barcelona", MODE_PRIVATE) }
+    private val addedFunds get() = walletPrefs.getString("added", "0.00")!!.toBigDecimal()
+    private lateinit var conversionDraft: Bundle
+    private var fundsDraft = "100.00"
     private val catalog by lazy { TripCatalog(assets) }
     private lateinit var inviteDraft: InviteDraft
     private lateinit var searchDraft: SearchDraft
@@ -47,6 +53,8 @@ class TripActivity : TravelActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        conversionDraft = savedInstanceState?.getBundle("conversion") ?: Bundle()
+        fundsDraft = savedInstanceState?.getString("fundsDraft") ?: "100.00"
         inviteDraft = InviteDraft(savedInstanceState?.getBundle("inviteDraft") ?: Bundle())
         searchDraft = SearchDraft(savedInstanceState?.getBundle("searchDraft") ?: Bundle())
         container = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.surface)) }
@@ -62,6 +70,14 @@ class TripActivity : TravelActivity() {
         }
         onBackPressedDispatcher.addCallback(this) { back() }
         load(current, Direction.IMMEDIATE)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (TravelerSession.accessToken == null) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
     }
 
     private fun snapshot() = viewport?.let { current.copy(scroll = it.scrollPositions(), countryQuery = it.countryQuery,
@@ -101,6 +117,18 @@ class TripActivity : TravelActivity() {
                 current = target.copy(screen = id)
                 val step = SearchStep.values().firstOrNull { it.screen == id }
                 val editor = when (id) {
+                    662 -> CurrencyCalculatorView(this@TripActivity, conversionDraft, dark) { returnToTab(TripTab.WALLETS) }
+                    657 -> {
+                        val opening = when (history.lastOrNull()?.screen) {
+                            655 -> "321.50"
+                            656 -> "206.00"
+                            else -> "221.50"
+                        }.toBigDecimal()
+                        AddFundsView(this@TripActivity, opening + addedFunds, fundsDraft, dark,
+                            { fundsDraft = it }, { amount ->
+                                walletPrefs.edit().putString("added", (addedFunds + amount).toPlainString()).apply()
+                            }, { returnToTab(TripTab.WALLETS) })
+                    }
                     TripInviteView.FORM, TripInviteView.REVIEW ->
                         TripInviteView(this@TripActivity, inviteDraft, id == TripInviteView.REVIEW) { screen ->
                             act(TripAction.Open(screen, null))
@@ -108,7 +136,7 @@ class TripActivity : TravelActivity() {
                     else -> step?.let { SearchStepView(this@TripActivity, it, searchDraft, ::act) }
                 }
                 val page = TripViewport(this@TripActivity, design, id == TripTab.SEARCH.screen, target.scroll, target.countryQuery,
-                    target.selectedCountries, target.countrySearchStarted, target.countryDirectory, editor, ::returnToSearchTrip, ::act)
+                    target.selectedCountries, target.countrySearchStarted, target.countryDirectory, editor, addedFunds, ::returnToSearchTrip, ::act)
                 viewport = page
                 container.setBackgroundColor(design.background)
                 updateBarAppearance(container, dark)
@@ -137,6 +165,7 @@ class TripActivity : TravelActivity() {
         when (action) {
             is TripAction.Open -> {
                 if (action.screen == current.screen && action.dark == null) return
+                if (action.screen == 657) fundsDraft = "100.00"
                 history.add(snapshot())
                 load(TripLocation(action.screen, TripTab.forScreen(action.screen, current.tab),
                     action.dark ?: current.darkOverride), Direction.FORWARD)
@@ -167,6 +196,8 @@ class TripActivity : TravelActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBundle("conversion", conversionDraft)
+        outState.putString("fundsDraft", fundsDraft)
         outState.putBundle("inviteDraft", inviteDraft.state)
         outState.putBundle("searchDraft", searchDraft.state)
         outState.putBundle("current", snapshot().save())

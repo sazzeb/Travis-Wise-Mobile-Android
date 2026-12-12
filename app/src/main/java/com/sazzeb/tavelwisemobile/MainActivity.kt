@@ -40,6 +40,20 @@ class MainActivity : TravelActivity() {
         }
     }
 
+    private val localNetworkPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) checkServer()
+        else android.widget.Toast.makeText(this,
+            "Allow Nearby devices in app settings to connect to your local Travel Wise server.",
+            android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun checkServer() = lifecycleScope.launch {
+        val ready = withContext(Dispatchers.IO) { TravelWiseApi.isReady(applicationContext) }
+        if (!ready) android.util.Log.w("TravelWiseApi", "API readiness check failed")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_TravelWise)
         super.onCreate(savedInstanceState)
@@ -48,6 +62,14 @@ class MainActivity : TravelActivity() {
         onBackPressedDispatcher.addCallback(this, back)
         savedInstanceState?.getString("step")?.let { step = OnboardingStep.valueOf(it) }
         savedInstanceState?.getBundle("account")?.let(account::restore)
+        if (savedInstanceState == null) {
+            val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+            val localBuild = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+            if (localBuild && android.os.Build.VERSION.SDK_INT >= 37 &&
+                checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                localNetworkPermission.launch(permission)
+            } else checkServer()
+        }
         launchFinished = savedInstanceState != null
         if (!launchFinished) {
             val animation = LaunchAnimation(this) {
@@ -104,6 +126,7 @@ class MainActivity : TravelActivity() {
     }
 
     private fun openTrips() {
+        if (com.sazzeb.tavelwisemobile.account.TravelerSession.accessToken == null) return
         startActivity(Intent(this, TripActivity::class.java).apply {
             if (this@MainActivity.intent.hasExtra(EXTRA_DARK_MODE)) {
                 putExtra(EXTRA_DARK_MODE, this@MainActivity.intent.getBooleanExtra(EXTRA_DARK_MODE, false))

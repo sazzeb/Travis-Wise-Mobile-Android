@@ -11,13 +11,13 @@ import com.sazzeb.tavelwisemobile.R
 import com.sazzeb.tavelwisemobile.ui.components.*
 
 /** Both the keyboard and the in-page keypad edit the same selection and decimal amount. */
-internal class BudgetAmountInput(context: Context, initial: String?, changed: (String) -> Unit) : LinearLayout(context) {
+internal class BudgetAmountInput(context: Context, initial: String?, walletAmount: Boolean = false, changed: (String) -> Unit) : LinearLayout(context) {
     private val field = EditText(context)
     private val currencyPattern = Regex("[0-9]{0,12}(\\.[0-9]{0,2})?")
     init {
         orientation = VERTICAL
         field.apply {
-            contentDescription = "Total trip budget · USD"
+            contentDescription = if (walletAmount) "Amount in USD" else "Total trip budget · USD"
             hint = "Enter amount"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setSingleLine()
@@ -31,7 +31,11 @@ internal class BudgetAmountInput(context: Context, initial: String?, changed: (S
                 if (currencyPattern.matches(candidate)) null else dest.subSequence(from, to)
             })
             setText(initial.orEmpty())
-            setSelection(length())
+            if (walletAmount) {
+                showSoftInputOnFocus = false
+                setSelectAllOnFocus(true)
+                selectAll()
+            } else setSelection(length())
             doAfterTextChanged { changed(it.toString()) }
         }
         addView(field, context.row(height = 54))

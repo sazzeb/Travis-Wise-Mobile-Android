@@ -70,7 +70,7 @@ internal class TripCatalog(private val assets: AssetManager) {
             fun bytes(span: JSONArray) = stream.channel.readSpan(pack.startOffset + span.getLong(0), span.getInt(1))
             val frame = bytes(screens.getJSONArray(screen).getJSONArray(if (dark) 1 else 0))
             val root = decodeFrame(frame)
-            TripDesignDecoder(paths) { id ->
+            TripDesignDecoder(paths, dark) { id ->
                 stream.channel.readPhoto(pack.startOffset, id)
             }.decode(root).let { if (screen == CONTINENT_PICKER) it.copy(countryDirectories = countryDirectories) else it }
         }

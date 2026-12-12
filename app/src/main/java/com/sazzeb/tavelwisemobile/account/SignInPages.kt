@@ -1,14 +1,22 @@
 package com.sazzeb.tavelwisemobile.account
 
+import org.json.JSONObject
+import com.sazzeb.tavelwisemobile.ui.components.*
 import android.text.InputType
 import androidx.core.widget.doAfterTextChanged
 import com.sazzeb.tavelwisemobile.R
 
 internal fun AccountForm.signInOptions() {
-    intro(R.string.account_section_welcome, R.string.account_sign_in_options_title,
-        context.getString(R.string.account_sign_in_options_description))
-    action(R.string.account_continue_with_apple, R.color.ink, R.color.surface) { navigate(AccountPage.APPLE) }
-    secondary(R.string.account_continue_with_a_passkey) { navigate(AccountPage.PASSKEY) }
+    body.addView(context.label(context.getString(R.string.account_sign_in_options_description), 16, R.color.muted),
+        context.row(16))
+    body.flexibleSpace(32)
+    action(R.string.account_continue_with_apple, android.R.color.black, android.R.color.white) {
+        providerAvailability("Apple")
+    }.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_apple, 0, 0, 0)
+    secondary(R.string.account_continue_with_google) {
+        providerAvailability("Google")
+    }.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_google, 0, 0, 0)
+    secondary(R.string.account_continue_with_a_passkey) { signInWithPasskey() }
     primary(R.string.account_continue_with_email) { navigate(AccountPage.EMAIL) }
     link(R.string.account_sign_in_with_a_password) { navigate(AccountPage.PASSWORD) }
     space()
@@ -16,43 +24,18 @@ internal fun AccountForm.signInOptions() {
     link(R.string.account_need_help_signing_in) { navigate(AccountPage.HELP) }
 }
 
-internal fun AccountForm.passkey() {
-    intro(R.string.account_section_account, R.string.account_passkey_title,
-        context.getString(R.string.account_passkey_description))
-    notice(context.getString(R.string.account_passkey_notice))
-    space()
-    primary(R.string.account_confirm_sample_passkey, finishSignIn)
-    link(R.string.account_use_email_instead) { navigate(AccountPage.EMAIL) }
+private fun AccountForm.providerAvailability(provider: String) {
+    androidx.appcompat.app.AlertDialog.Builder(context)
+        .setTitle("Continue with $provider")
+        .setMessage("$provider sign-in is unavailable in this build. You can continue with email.")
+        .setPositiveButton(R.string.account_continue_with_email) { _, _ -> navigate(AccountPage.EMAIL) }
+        .setNegativeButton(android.R.string.cancel, null).show()
 }
 
-internal fun AccountForm.appleSignIn() {
-    intro(R.string.account_section_account, R.string.account_apple_sign_in_title,
-        context.getString(R.string.account_apple_sign_in_description))
-    fun choose(email: String) {
-        session.email = email
-        navigate(AccountPage.FOUND)
-    }
-    secondary(R.string.account_share_my_email) { choose(AccountSession.SAMPLE_EMAIL) }
-    secondary(R.string.account_hide_my_email) { choose("relay@example.com") }
-    space()
-    link(R.string.account_cancel, back)
-}
-
-internal fun AccountForm.help() {
-    intro(R.string.account_section_account, R.string.account_help_title,
-        context.getString(R.string.account_help_description))
-    secondary(R.string.account_get_a_new_email_code) { navigate(AccountPage.EMAIL) }
-    secondary(R.string.account_use_a_passkey) { navigate(AccountPage.PASSKEY) }
-    secondary(R.string.account_reset_my_password) { navigate(AccountPage.FORGOT) }
-}
-
-internal fun AccountForm.accountFound() {
-    intro(R.string.account_section_account, R.string.account_account_found_title,
-        context.getString(R.string.account_account_found_description))
-    notice(context.getString(R.string.account_found_notice, session.traveler, session.email))
-    space()
-    primary(R.string.account_yes_continue, finishSignIn)
-    link(R.string.account_use_another_email) { navigate(AccountPage.EMAIL) }
+internal fun AccountForm.signInHelp() {
+    intro(R.string.account_section_account, R.string.account_help_title, "Choose how to access your account.")
+    primary(R.string.account_continue_with_email) { navigate(AccountPage.EMAIL) }
+    secondary(R.string.account_sign_in_with_a_password) { navigate(AccountPage.PASSWORD) }
 }
 
 internal fun AccountForm.createAccount() {
@@ -61,12 +44,31 @@ internal fun AccountForm.createAccount() {
     val name = field(context.getString(R.string.account_name_label), context.getString(R.string.account_name_hint), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
     name.setText(session.nameDraft.orEmpty())
     name.doAfterTextChanged { session.nameDraft = it.toString() }
-    emailField(R.string.account_registration_email_hint)
-    passwordField(context.getString(R.string.account_password_label),
+    val email = emailField(R.string.account_registration_email_hint)
+    val password = passwordField(context.getString(R.string.account_password_label),
         context.getString(R.string.account_create_password_hint))
-    passwordField(context.getString(R.string.account_confirm_password_label),
+    val confirmation = passwordField(context.getString(R.string.account_confirm_password_label),
         context.getString(R.string.account_confirm_password_hint))
     space()
-    primary(R.string.account_create_travel_wise_account, finishSignIn)
+    primary(R.string.account_create_travel_wise_account) {
+        val displayName = name.text.toString().trim()
+        val value = password.text.toString()
+        when {
+            displayName.codePointCount(0, displayName.length) !in 1..100 || displayName.any(Char::isISOControl) -> name.error = "Enter a name of up to 100 characters"
+            !acceptEmail(email) -> Unit
+            value.codePointCount(0, value.length) !in 12..256 -> password.error = "Use 12 to 256 characters"
+            value != confirmation.text.toString() -> confirmation.error = context.getString(R.string.account_password_match_error)
+            else -> {
+                val signup = JSONObject().put("email", session.email)
+                    .put("display_name", displayName).put("password", value)
+                submit("password/signup", signup) { reply ->
+                    session.pendingSignup = signup
+                    session.email = signup.getString("email")
+                    session.challengeId = reply.optString("challenge_id").ifEmpty { null }
+                    navigate(AccountPage.CODE)
+                }
+            }
+        }
+    }
     link(R.string.account_back_to_sign_in) { navigate(AccountPage.OPTIONS) }
 }

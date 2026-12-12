@@ -27,19 +27,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TravelJourneyTest {
-    @Test fun verificationOpensSearchTripAfterRetry() {
+    @org.junit.Before fun establishSessionForTripScreens() {
+        com.sazzeb.tavelwisemobile.account.TravelerSession.start("instrumentation-session", 600)
+    }
+
+    @Test fun localPasswordFormReceivesServerResponse() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("localApi") == "true")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            awaitText(scenario, "Go somewhere")
+            tapForm("I already have an account")
+            tapForm("Sign in with a password")
+            onView(withHint(R.string.account_email_hint)).perform(replaceText("mobile-connectivity-check@example.com"))
+            onView(allOf(isAssignableFrom(android.widget.EditText::class.java), withInputType(
+                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)))
+                .perform(replaceText("local-connectivity-check"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard())
+            val submitted = SystemClock.uptimeMillis()
+            tapForm("Sign in")
+            onView(withContentDescription("Contacting Travel Wise"))
+                .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).check(matches(isDisplayed()))
+            awaitText(scenario, "Invalid credentials")
+            assertTrue(SystemClock.uptimeMillis() - submitted >= 5000)
+
+        }
+    }
+
+    @Test fun emailSignInRequiresAnAddress() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             awaitText(scenario, "Go somewhere")
             tapForm("I already have an account")
             tapForm("Continue with email")
             onView(withHint(R.string.account_email_sign_in_hint)).check(matches(withText("")))
             tapForm("Send code")
-            tapForm("Try another code")
-            scenario.recreate()
-            awaitText(scenario, "Resend code")
-            tapForm("Resend code")
-            tapForm("Verify code")
-            onView(withText("Browse continents")).check(matches(isDisplayed()))
+            onView(withHint(R.string.account_email_sign_in_hint)).check(matches(
+                androidx.test.espresso.matcher.ViewMatchers.hasErrorText("Enter a valid email address")))
+
         }
     }
 

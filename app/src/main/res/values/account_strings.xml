@@ -19,7 +19,7 @@
     <string name="account_registration_email_hint">alex@example.com</string>
     <string name="account_email_hint">Enter your email</string>
     <string name="account_email_label">Email address</string>
-    <string name="account_email_sign_in_description">We’ll send a six-digit code to sign you in.</string>
+    <string name="account_email_sign_in_description">We’ll send a verification token to sign you in.</string>
     <string name="account_email_sign_in_title">What’s your\nemail?</string>
     <string name="account_expired_code_notice">That code didn’t match\nRequest a new code or return to sign-in options.</string>
     <string name="account_forgot_password_description">We’ll send a link to your email.</string>
@@ -76,8 +76,11 @@
     <string name="account_use_another_email">Use another email</string>
     <string name="account_use_email_code">Use email code</string>
     <string name="account_use_email_instead">Use email instead</string>
-    <string name="account_verification_description">Enter the code sent to\n%1$s</string>
+    <string name="account_verification_description">Enter the verification token sent to\n%1$s</string>
     <string name="account_verification_title">Check your email</string>
-    <string name="account_verify_code">Verify code</string>
+    <string name="account_verify_code">Verify token</string>
     <string name="account_yes_continue">Yes, continue</string>
+    <string name="account_resend_verification_email">Resend verification code</string>
+    <string name="account_verification_resent">Verification email sent to %1$s.</string>
+    <string name="account_continue_with_google">Continue with Google</string>
 </resources>

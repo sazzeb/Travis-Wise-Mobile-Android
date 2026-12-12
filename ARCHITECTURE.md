@@ -33,3 +33,7 @@ The index in `app/src/main/assets/trips/catalog.json` identifies the light and d
 On a fresh launch, the loading icon shows for at least five seconds while photos load, followed by the branded launch screen for at least ten seconds. The mark flips and returns every 1.25 seconds, and the dots complete an orbit every 2.5 seconds. Both stages count visible time and use static artwork when animations are disabled. Forward and back navigation slide in opposite directions. Tab changes fade. The system animator duration scale controls playback, including immediate navigation when animations are disabled.
 
 Use a full JDK 21 and the Android SDK configured by `local.properties`. Build with `./gradlew :app:assembleDebug`. Run `./gradlew :app:connectedDebugAndroidTest` with an emulator connected to exercise sign-in recovery, trip research, saving, wallets and back-stack restoration.
+
+## Local Android API connection
+
+Start the Travel Wise API on host port 8000. Android emulator debug builds use the host loopback alias `http://10.0.2.2:8000`. On Android 17 or newer, allow Nearby devices when prompted for local network access. Release builds use the configured production HTTPS URL.

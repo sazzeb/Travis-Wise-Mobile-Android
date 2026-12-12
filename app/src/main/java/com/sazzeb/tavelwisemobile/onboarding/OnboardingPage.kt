@@ -24,7 +24,7 @@ internal class OnboardingPage(
     private val step: OnboardingStep,
     photo: Bitmap,
     private val navigate: (OnboardingStep) -> Unit,
-    complete: () -> Unit,
+    private val complete: () -> Unit,
     signIn: () -> Unit
 ) : ScrollView(context) {
     init {
@@ -73,7 +73,7 @@ internal class OnboardingPage(
             if (step != OnboardingStep.PLAN) {
                 addView(Space(context), LinearLayout.LayoutParams(0, 1, 1f))
                 addView(actionButton(getString(R.string.launch_skip), R.color.surface, R.color.link) {
-                    navigate(OnboardingStep.PLAN)
+                    complete()
                 })
             }
         }

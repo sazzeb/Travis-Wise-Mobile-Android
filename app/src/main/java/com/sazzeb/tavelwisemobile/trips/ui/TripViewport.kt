@@ -28,6 +28,7 @@ internal class TripViewport(
     initialSearchStarted: Boolean,
     initialDirectory: Int?,
     private val searchEditor: View?,
+    private val addedFunds: java.math.BigDecimal,
     onSearchInterest: () -> Unit,
     private val act: (TripAction) -> Unit
 ) : FrameLayout(context) {
@@ -209,7 +210,18 @@ internal class TripViewport(
 
     private fun createLayer(layer: DesignLayer): View {
         val view = when (val content = layer.content) {
-            is LayerContent.Text -> return DesignLabel(context, content, layer.style.fill, scale)
+            is LayerContent.Text -> if (layer.anchor == "wallet_balance" && addedFunds.signum() > 0) {
+                return TextView(context).apply {
+                    val balance = content.value.removePrefix("$").toBigDecimal() + addedFunds
+                    text = "$" + balance.toPlainString()
+                    setTextColor(layer.style.fill)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, content.fontSize * scale)
+                    includeFontPadding = false
+                    setSingleLine()
+                    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                        this, 1, (content.fontSize * scale).toInt().coerceAtLeast(2), 1, TypedValue.COMPLEX_UNIT_PX)
+                }
+            } else return DesignLabel(context, content, layer.style.fill, scale)
             is LayerContent.Image -> ImageView(context).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setImageBitmap(content.bitmap)

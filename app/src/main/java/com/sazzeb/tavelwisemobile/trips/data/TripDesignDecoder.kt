@@ -9,6 +9,7 @@ import org.json.JSONObject
 /** The pack format is confined to the data package. UI code consumes typed layers and commands. */
 internal class TripDesignDecoder(
     private val paths: List<Path>,
+    private val dark: Boolean,
     private val image: (Int) -> Bitmap
 ) {
     fun decode(root: JSONObject) = TripDesign(
@@ -22,6 +23,7 @@ internal class TripDesignDecoder(
     private fun layer(node: JSONObject): DesignLayer {
         val bounds = LayerBounds(node.number("x"), node.number("y"), node.number("w"), node.number("h"))
         val fill = when {
+            !dark && node.has("radius") && node.optString("fill") == "#ff170c24" -> 0xff5d16be.toInt()
             node.has("fill") -> Color.parseColor(node.getString("fill"))
             node.has("text") -> Color.BLACK
             else -> Color.TRANSPARENT
